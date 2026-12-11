@@ -3,22 +3,23 @@
 Formulário de entrevista de campo para diagnóstico territorial. O entrevistador escolhe quem está na
 frente dele e o aparelho monta na hora só as perguntas daquele agente — prefeito e secretários,
 agricultor, quilombola e assentado cruzados com gênero e faixa etária, ou liderança, cooperativa,
-ATER e instituição financeira. Todos respondem ao mesmo bloco de visão do território.
+ATER e instituição financeira. Todos respondem ao mesmo bloco de visão do território; quem não
+produz responde também à percepção do território.
 
 Funciona sem sinal de celular: é onde a entrevista acontece.
 
 ```
 $ npm test
-ℹ tests 97
-ℹ pass 97
+ℹ tests 170
+ℹ pass 170
 ℹ fail 0
 
 $ npm run validar
-72 verificações · 71 passaram · 1 falharam
+88 verificações · 87 passaram · 1 falharam
   FALHA 13-limite: rajada de pedidos do mesmo IP recebe 429 — 400,400,400,…
 
 $ npm run test:ui
-9 aparelhos · 5 telas cada · telas em telas/
+9 aparelhos · 9 telas cada · telas em telas/
 nenhum problema de usabilidade encontrado
 
 $ npm run comparar
@@ -53,7 +54,17 @@ Uma pergunta pertence a um perfil por tag, não por formulário separado:
 }
 ```
 
-São 22 perfis possíveis e cada um recebe de 23 a 41 perguntas — um teste prende esse intervalo.
+São 30 perfis possíveis (13 cargos no poder público) e cada um recebe de 23 a 41 perguntas — um
+teste prende esse intervalo.
+
+## Bateria e "Falar mais"
+
+O Início pede o município antes da primeira entrevista ("Abrir bateria"). Toda entrevista nova já
+nasce com a pergunta Município preenchida, e a lista fica em pastas por município. "Encerrar
+bateria" só volta a pedir o município; nada é apagado. O consolidado filtra por município.
+
+Toda pergunta de marcar tem o botão "Falar mais": a fala fica em `<id>_fala`, passa pela mesma fila
+de transcrição e aparece na ficha, no CSV (logo depois da pergunta) e nas falas do consolidado.
 
 ## Sem perder dado
 
