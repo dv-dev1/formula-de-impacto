@@ -23,7 +23,7 @@ function aparelho(fetch, AbortSignal = { timeout: () => undefined }, conta = { i
     novoId: () => crypto.randomUUID(), registrarErro: (onde, erro) => erros.push([onde, erro.message]),
   };
   // A VM troca só as dependências do navegador; o envio executa o código do módulo.
-  const modulo = runInNewContext(`${codigo}\n({ sincronizar, acessar, vincular, sair, buscarDoBanco, embaralhar });`, contexto);
+  const modulo = runInNewContext(`${codigo}\n({ sincronizar, acessar, vincular, sair, buscarDoBanco, buscarTerritorios, embaralhar });`, contexto);
   return { ...modulo, entrevista, erros, armazem, contexto };
 }
 
@@ -165,4 +165,28 @@ test("acessar e vincular explicam falha ao guardar acesso sem substituir conta a
       { message: "Não consegui guardar o acesso neste aparelho. Libere o armazenamento do navegador e tente de novo." });
     assert.equal(app.armazem.get("acesso-formula-impacto"), antes);
   }
+});
+
+test("buscarTerritorios guarda a lista e sem sinal devolve a guardada", async () => {
+  let rede = true;
+  const app = aparelho(async (url) => {
+    if (!rede) throw new TypeError("Failed to fetch");
+    assert.equal(url, "/api/territorios");
+    return Response.json({ territorios: ["Patos"] });
+  });
+  assert.deepEqual([...await app.buscarTerritorios()], ["Patos"]);
+  rede = false;
+  assert.deepEqual([...await app.buscarTerritorios()], ["Patos"]);
+  app.contexto.navigator.onLine = false;
+  assert.deepEqual([...await app.buscarTerritorios()], ["Patos"]);
+});
+
+test("buscarTerritorios ignora resposta sem lista", async () => {
+  let corpo = () => new Response("<html>portal do wifi</html>", { status: 200 });
+  const app = aparelho(async () => corpo());
+  assert.deepEqual([...await app.buscarTerritorios()], []);
+  corpo = () => Response.json({ territorios: ["Patos"] });
+  await app.buscarTerritorios();
+  corpo = () => Response.json({ erro: "x" });
+  assert.deepEqual([...await app.buscarTerritorios()], ["Patos"]);
 });

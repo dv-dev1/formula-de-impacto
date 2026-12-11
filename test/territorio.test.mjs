@@ -4,7 +4,7 @@ import test from "node:test";
 
 import { consolidar } from "../lib/exportar.mjs";
 import { CATEGORIAS } from "../lib/rotulos.mjs";
-import { chaveComunidade, cobertura, csvConsolidado, filtrar, mapaDeVisao, porMunicipio, respostasAbertas } from "../lib/territorio.mjs";
+import { chaveComunidade, cobertura, csvConsolidado, filtrar, listaDeTerritorios, mapaDeVisao, porMunicipio, respostasAbertas } from "../lib/territorio.mjs";
 
 process.env.TZ = "America/Sao_Paulo";
 
@@ -196,4 +196,14 @@ test("fala de pergunta de marcar entra nas respostas abertas com o perfil e a co
   assert.ok(!abertas.some((l) => l.chave === "escoamento_obstaculo_fala"));
   assert.ok(!abertas.some((l) => l.chave === "potencial_produtivo_fala"), "fala vazia não vira linha");
   assert.equal(abertas.find((l) => l.chave === "melhoria_renda").tipoLinha, "aberta");
+});
+
+test("lista de territórios junta a equipe e as pastas do aparelho sem repetir grafia", () => {
+  const locais = [entrevista("1", "ater", { municipio: "Dona Inês" }), entrevista("2", "ater", { municipio: "Serra Branca" }), entrevista("3", "ater")];
+  assert.deepEqual(listaDeTerritorios(["dona ines", "Patos", " ", ""], locais), ["dona ines", "Patos", "Serra Branca"]);
+  assert.deepEqual(listaDeTerritorios([], locais), ["Dona Inês", "Serra Branca"]);
+});
+
+test("espaço repetido no nome cai na mesma chave", () => {
+  assert.equal(chaveComunidade("Dona  Inês"), chaveComunidade("dona inês"));
 });

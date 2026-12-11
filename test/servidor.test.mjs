@@ -8,6 +8,7 @@ import { onRequestPost } from "../functions/api/sincronizar.js";
 import { onRequestPost as criarConta } from "../functions/api/conta/index.js";
 import { onRequestPost as entrar } from "../functions/api/entrar.js";
 import { onRequestPost as vincular } from "../functions/api/conta/vincular.js";
+import { onRequestGet as territorios } from "../functions/api/territorios.js";
 import { hashDaSenha, hashDoSegredo } from "../lib/sincronizar.mjs";
 
 function bancoFalso(t, entreMigracoes = () => {}) {
@@ -345,4 +346,22 @@ test("conta e entrar recusam JSON inválido, valores sem objeto e corpo acima de
   }
   assert.equal(env.sqlite.prepare("SELECT COUNT(*) AS n FROM entrevistadores").get().n, 0);
   assert.equal(env.sqlite.prepare("SELECT COUNT(*) AS n FROM sessoes").get().n, 0);
+});
+
+test("territórios juntam as contas e deixam de fora apagadas e vazias", async (t) => {
+  const env = bancoFalso(t);
+  const em = (id, municipio) => entrevista(id, { respostas: { nome: id, municipio } });
+  await postar(env, A, [em("a1", "Patos"), em("a2", " Dona Inês "), em("a3", ""), entrevista("a4")]);
+  await postar(env, B, [em("b1", "patos"), em("b2", "Serra Branca")]);
+  await postar(env, B, [], ["b2"]);
+  const r = await territorios({ env, request: new Request("https://teste/api/territorios", { headers: cabecalho(B) }) });
+  assert.equal(r.status, 200);
+  assert.deepEqual(new Set((await r.json()).territorios), new Set(["Patos", "Dona Inês", "patos"]));
+});
+
+test("territórios exigem credencial", async (t) => {
+  const env = bancoFalso(t);
+  await postar(env, A, [entrevista("a1", { respostas: { municipio: "Patos" } })]);
+  assert.equal((await territorios({ env, request: new Request("https://teste/api/territorios") })).status, 401);
+  assert.equal((await territorios({ env, request: new Request("https://teste/api/territorios", { headers: cabecalho({ ...A, segredo: B.segredo }) }) })).status, 401);
 });
