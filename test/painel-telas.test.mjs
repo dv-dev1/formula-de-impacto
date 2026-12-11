@@ -86,7 +86,7 @@ test("painel junta versões sem duplicar e separa conta do recorte da equipe", a
   });
   assert.deepEqual(numeros(app, "Meu painel").slice(0, 3), ["2", "1", "1"]);
   assert.equal(numeros(app, "Equipe")[0], "3");
-  app.buscar((e) => e.type === "select").props.onChange({ target: { value: "bia" } }); app.render();
+  app.buscar((e) => e.type === "select", secao(app, "Equipe")).props.onChange({ target: { value: "bia" } }); app.render();
   assert.equal(numeros(app, "Equipe")[0], "1");
   assert.equal(texto(app.buscar((e) => e.type === "h2", secao(app, "Equipe"))), "Equipe — Bia");
   assert.ok(app.buscar((e) => e.props?.className === "filtros-territorio nao-imprime", secao(app, "Equipe")));
@@ -196,4 +196,23 @@ test("Início sem sinal mostra só as pastas do aparelho e abre território novo
   app.buscar((e) => e.props?.["aria-label"] === "Novo território").props.onChange({ target: { value: "Itapororoca" } }); app.render();
   app.buscar((e) => e.type === "button" && texto(e) === "Abrir território").props.onClick(); app.render();
   assert.match(texto(app.arvore), /Território: Itapororoca · 0 entrevista\(s\)/);
+});
+
+test("painel filtra por território e período no meu painel e na equipe", async () => {
+  const em = (id, municipio) => entrevista(id, { respostas: { municipio } });
+  const entrevistas = [em("p1", "Patos"), em("p2", " patos"), em("d1", "Dona Inês")];
+  const app = await tela("app/painel/page.jsx", "Painel", { dados: { papel: "coordenador", entrevistadores: [{ id: "ana", nome: "Ana" }], entrevistas } });
+  const controle = (rotulo) => {
+    const label = app.buscar((e) => e.type === "label" && texto(e).startsWith(rotulo));
+    assert.ok(label, `Filtro ${rotulo} precisa existir`);
+    return app.buscar((e) => e.type === "select" || e.type === "input", label);
+  };
+  assert.equal(numeros(app, "Meu painel")[0], "3");
+  controle("Território").props.onChange({ target: { value: "patos" } }); app.render();
+  assert.equal(numeros(app, "Meu painel")[0], "2");
+  assert.equal(numeros(app, "Equipe")[0], "2");
+  assert.match(texto(app.buscar((e) => e.props?.className === "cabecalho-territorio")), /Território: Patos/);
+  controle("Período: de").props.onChange({ target: { value: "2026-10-02" } }); app.render();
+  assert.deepEqual(numeros(app, "Meu painel"), []);
+  assert.match(texto(secao(app, "Meu painel")), /Nenhuma entrevista neste recorte/);
 });
