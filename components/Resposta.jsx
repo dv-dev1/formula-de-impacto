@@ -1,6 +1,10 @@
 "use client";
 
+import { useState } from "react";
+
+import { comFala } from "@/lib/montar-formulario.mjs";
 import GravadorAudio from "./GravadorAudio";
+import Icone from "./Icone";
 
 function Opcao({ rotulo, marcada, redonda, aoTocar }) {
   return (
@@ -24,7 +28,53 @@ function CampoOutro({ pergunta, valor, texto, aoResponder }) {
   );
 }
 
-export default function Resposta({ pergunta, valor, textoOutro, entrevistaId, sugestoes, aoResponder }) {
+function Aberta({ entrevistaId, perguntaId, rotulo, valor, aoMudar }) {
+  return (
+    <div style={{ display: "grid", gap: 12 }}>
+      <GravadorAudio entrevistaId={entrevistaId} perguntaId={perguntaId} valor={valor} aoGravar={aoMudar} />
+      <textarea
+        placeholder={valor?.audioId ? "Transcrição — corrija o que sair errado" : "Ou anote aqui, se preferir escrever"}
+        value={valor?.texto ?? ""}
+        onChange={(e) => aoMudar({ ...valor, texto: e.target.value })}
+        aria-label={rotulo}
+      />
+      {valor?.transcritoEm && (
+        <p className="discreto" style={{ margin: 0 }}>
+          Texto vindo do áudio. Corrija o que estiver errado — a gravação continua salva.
+        </p>
+      )}
+    </div>
+  );
+}
+
+// Recolhido para não poluir o cartão. Não fecha depois de aberto: fechar desmontaria o
+// gravador no meio de uma gravação.
+function FalarMais({ pergunta, fala, entrevistaId, aoResponder }) {
+  const [aberto, setAberto] = useState(Boolean(fala));
+  return (
+    <>
+      {!aberto && (
+        <button type="button" className="botao secundario falar-mais" aria-expanded={false} onClick={() => setAberto(true)}>
+          <Icone nome="microfone" tamanho={19} />
+          Falar mais
+        </button>
+      )}
+      {aberto && (
+        <div style={{ marginTop: 14 }}>
+          <Aberta
+            entrevistaId={entrevistaId}
+            perguntaId={`${pergunta.id}_fala`}
+            rotulo={`${pergunta.texto}: fala`}
+            valor={fala}
+            aoMudar={(novo) => aoResponder(`${pergunta.id}_fala`, novo)}
+          />
+        </div>
+      )}
+    </>
+  );
+}
+
+function Fechada({ pergunta, valor, textoOutro, sugestoes, aoResponder }) {
   const trocar = (novo) => aoResponder(pergunta.id, novo);
   const outro = <CampoOutro pergunta={pergunta} valor={valor} texto={textoOutro} aoResponder={aoResponder} />;
 
@@ -119,26 +169,25 @@ export default function Resposta({ pergunta, valor, textoOutro, entrevistaId, su
       </div>
     );
   }
+}
 
-  return (
-    <div style={{ display: "grid", gap: 12 }}>
-      <GravadorAudio
+export default function Resposta({ pergunta, valor, textoOutro, fala, entrevistaId, sugestoes, aoResponder }) {
+  if (pergunta.tipo === "audio") {
+    return (
+      <Aberta
         entrevistaId={entrevistaId}
         perguntaId={pergunta.id}
+        rotulo={pergunta.texto}
         valor={valor}
-        aoGravar={(novo) => trocar(novo)}
+        aoMudar={(novo) => aoResponder(pergunta.id, novo)}
       />
-      <textarea
-        placeholder={valor?.audioId ? "Transcrição — corrija o que sair errado" : "Ou anote aqui, se preferir escrever"}
-        value={valor?.texto ?? ""}
-        onChange={(e) => trocar({ ...valor, texto: e.target.value })}
-        aria-label={pergunta.texto}
-      />
-      {valor?.transcritoEm && (
-        <p className="discreto" style={{ margin: 0 }}>
-          Texto vindo do áudio. Corrija o que estiver errado — a gravação continua salva.
-        </p>
-      )}
-    </div>
+    );
+  }
+  if (!comFala(pergunta)) return <Fechada pergunta={pergunta} valor={valor} sugestoes={sugestoes} aoResponder={aoResponder} />;
+  return (
+    <>
+      <Fechada pergunta={pergunta} valor={valor} textoOutro={textoOutro} aoResponder={aoResponder} />
+      <FalarMais pergunta={pergunta} fala={fala} entrevistaId={entrevistaId} aoResponder={aoResponder} />
+    </>
   );
 }

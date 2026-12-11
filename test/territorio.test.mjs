@@ -75,7 +75,7 @@ test("respostas abertas excluem identificação e localização, mostram perfil 
     [{ texto: "Melhorar a estrada", perfil: "Agricultor(a) familiar · Adulto" }]);
   assert.equal(abertas.find((l) => l.pergunta.id === "consideracoes_finais").semTexto, 1);
   assert.equal(abertas.find((l) => l.pergunta.id === "melhoria_renda").semTexto, 0);
-  assert.equal(abertas.find((l) => l.pergunta.id === "segmento_produtivo").falas[0].texto, "Apicultura");
+  assert.equal(abertas.find((l) => l.chave === "segmento_produtivo_outro").falas[0].texto, "Apicultura");
   assert.deepEqual(abertas.find((l) => l.pergunta.id === "agregacao_valor").falas, []);
   assert.equal(abertas.find((l) => l.pergunta.id === "gestao_gargalo").falas[0].perfil, "Poder público · Prefeito(a)");
 });
@@ -181,4 +181,19 @@ test("filtro por município usa a chave; vazio pega as sem município e null inc
   assert.deepEqual(filtrar(lista, { municipio: "patos" }).map((e) => e.id), ["a"]);
   assert.deepEqual(filtrar(lista, { municipio: "" }).map((e) => e.id), ["c"]);
   assert.deepEqual(filtrar(lista, { municipio: null }).map((e) => e.id), ["a", "b", "c"]);
+});
+
+test("fala de pergunta de marcar entra nas respostas abertas com o perfil e a contagem sem texto", () => {
+  const abertas = respostasAbertas(banco, [
+    entrevista("a", "agricultor", { qualidade_de_vida: "Ruim", qualidade_de_vida_fala: { audioId: "f1", texto: "Falta água no verão" } }),
+    entrevista("b", "ater", { qualidade_de_vida_fala: { audioId: "f2" } }),
+    entrevista("c", "agricultor", { escoamento: "Sim, toda", escoamento_obstaculo_fala: { texto: "Não devia aparecer" } }),
+  ]);
+  const fala = abertas.find((l) => l.chave === "qualidade_de_vida_fala");
+  assert.equal(fala.tipoLinha, "fala");
+  assert.deepEqual(fala.falas, [{ texto: "Falta água no verão", perfil: "Agricultor(a) familiar · Adulto" }]);
+  assert.equal(fala.semTexto, 1);
+  assert.ok(!abertas.some((l) => l.chave === "escoamento_obstaculo_fala"));
+  assert.ok(!abertas.some((l) => l.chave === "potencial_produtivo_fala"), "fala vazia não vira linha");
+  assert.equal(abertas.find((l) => l.chave === "melhoria_renda").tipoLinha, "aberta");
 });

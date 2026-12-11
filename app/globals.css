@@ -319,6 +319,11 @@ textarea {
   border: 2px solid var(--azul);
 }
 
+.botao.falar-mais {
+  margin-top: 14px;
+  font-size: 16px;
+}
+
 .botao.gravando {
   background: #b3271a;
   color: #fff;

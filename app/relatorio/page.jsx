@@ -119,6 +119,16 @@ export default function Ficha() {
                     valor={entrevista.respostas[pergunta.id]}
                     audios={audios}
                   />
+                  {respondida({ tipo: "audio" }, entrevista.respostas[`${pergunta.id}_fala`]) && (
+                    <div style={{ marginTop: 8 }}>
+                      <p className="discreto" style={{ margin: "0 0 4px" }}>Comentário falado</p>
+                      <ValorResposta
+                        pergunta={{ id: `${pergunta.id}_fala`, tipo: "audio" }}
+                        valor={entrevista.respostas[`${pergunta.id}_fala`]}
+                        audios={audios}
+                      />
+                    </div>
+                  )}
                   {entrevista.respostas[`${pergunta.id}_outro`] && (
                     <p style={{ margin: "6px 0 0" }}>
                       {pergunta.outro}: {entrevista.respostas[`${pergunta.id}_outro`]}

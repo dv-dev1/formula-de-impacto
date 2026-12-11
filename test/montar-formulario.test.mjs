@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
 
-import { agruparPorSecao, idadeForaDaFaixa, limparOrfas, montarFormulario, progresso, respondida, respostasForaDoBanco } from "../lib/montar-formulario.mjs";
+import { agruparPorSecao, comFala, idadeForaDaFaixa, limparOrfas, montarFormulario, progresso, respondida, respostasForaDoBanco } from "../lib/montar-formulario.mjs";
 import { CARGOS } from "../lib/rotulos.mjs";
 
 const banco = JSON.parse(readFileSync(new URL("../data/perguntas.json", import.meta.url)));
@@ -251,4 +251,25 @@ test("toda pasta conhecida tem pergunta própria no compromisso da pasta", () =>
     const daPasta = banco.perguntas.filter((p) => p.secao === "Compromisso da pasta" && p.quando?.cargo?.includes(cargo));
     assert.ok(daPasta.length >= 1, cargo);
   }
+});
+
+test("só pergunta de marcar tem o Falar mais", () => {
+  assert.equal(comFala({ tipo: "unica" }), true);
+  assert.equal(comFala({ tipo: "multipla" }), true);
+  assert.equal(comFala({ tipo: "escala" }), true);
+  for (const tipo of ["texto", "numero", "audio"]) assert.equal(comFala({ tipo }), false, tipo);
+});
+
+test("fala de pergunta de marcar fica enquanto a pergunta aparece e sai junto com ela", () => {
+  const fala = { audioId: "f1", texto: "Falta água no verão" };
+  const comVida = limparOrfas(banco, agricultorJovem, { qualidade_de_vida: "Ruim", qualidade_de_vida_fala: fala });
+  assert.deepEqual(comVida.qualidade_de_vida_fala, fala);
+  const fechada = limparOrfas(banco, agricultorJovem, {
+    escoamento: "Sim, toda", escoamento_obstaculo: ["Estrada ruim"], escoamento_obstaculo_fala: fala,
+  });
+  assert.ok(!("escoamento_obstaculo_fala" in fechada));
+});
+
+test("fala de pergunta de marcar não conta como resposta de versão anterior", () => {
+  assert.deepEqual(respostasForaDoBanco(banco, { qualidade_de_vida_fala: { texto: "Melhorou" } }), []);
 });

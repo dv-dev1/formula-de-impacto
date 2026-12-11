@@ -245,9 +245,11 @@ export default function Consolidado() {
           <section aria-labelledby="respostas-abertas">
             <h2 id="respostas-abertas" className="secao">Respostas abertas</h2>
             <div className="lista-abertas">
-              {abertas.filter((l) => l.falas.length || l.semTexto).map(({ pergunta, falas, semTexto }) => (
-                <div key={pergunta.id} className="cartao">
-                  <h3 className="enunciado">{pergunta.texto}{pergunta.outro && " — Outro"}</h3>
+              {abertas.filter((l) => l.falas.length || l.semTexto).map(({ pergunta, chave, tipoLinha, falas, semTexto }) => (
+                <div key={chave} className="cartao">
+                  <h3 className="enunciado">
+                    {pergunta.texto}{tipoLinha === "outro" && " — Outro"}{tipoLinha === "fala" && " — comentário falado"}
+                  </h3>
                   {falas.length > 0 && (
                     <ul className="falas">
                       {falas.map(({ texto, perfil }, indice) => <li key={indice}><p>{texto}</p><span className="discreto">{perfil}</span></li>)}

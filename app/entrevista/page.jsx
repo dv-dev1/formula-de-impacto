@@ -262,6 +262,7 @@ export default function Formulario() {
                       pergunta={pergunta}
                       valor={valor}
                       textoOutro={entrevista.respostas[`${pergunta.id}_outro`]}
+                      fala={entrevista.respostas[`${pergunta.id}_fala`]}
                       entrevistaId={entrevista.id}
                       sugestoes={sugestoes[pergunta.id]}
                       aoResponder={responder}

@@ -925,6 +925,18 @@ await cenario("26-bateria", async () => {
   checar("26-bateria: encerrar não apaga a pasta", depois.includes("Dona Inês (1)"));
 });
 
+await cenario("27-falar-mais", async () => {
+  await abrirEntrevista(["Agricultor(a) familiar", "Adulto", "Homem"]);
+  checar("27-falar-mais: pergunta de marcar mostra o botão recolhido", await clicar("Falar mais"));
+  await espera(400);
+  checar("27-falar-mais: o campo da fala aparece", await preencher(": fala", "Falta água no verão"));
+  await espera(1200);
+  await clicar("Concluir");
+  await espera(2400);
+  const ficha = await textoDaTela();
+  checar("27-falar-mais: a ficha mostra o comentário falado", ficha.includes("Comentário falado") && ficha.includes("Falta água no verão"));
+});
+
 await cenario("19-csp", async () => {
   await rede(false);
   await irPara("/");

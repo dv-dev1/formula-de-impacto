@@ -237,3 +237,14 @@ test("CSV põe conclusão e duração depois de entrevistador, com vazio para en
   assert.deepEqual(colunas[1].slice(6, 9), ["Ana", "sim", "7"]);
   assert.deepEqual(colunas[2].slice(6, 9), ["", "não", ""]);
 });
+
+test("CSV põe a fala logo depois da pergunta de marcar, e só quando alguém falou", () => {
+  const [cabecalho, linha] = montarCsv(banco, [
+    entrevista("a", jovem, { qualidade_de_vida: "Ruim", qualidade_de_vida_fala: { audioId: "f1", texto: "Falta água no verão" } }),
+  ]).split("\r\n");
+  const colunas = cabecalho.slice(1, -1).split('","');
+  assert.equal(colunas[colunas.indexOf("qualidade_de_vida") + 1], "qualidade_de_vida_fala");
+  assert.ok(linha.includes('"Ruim","Falta água no verão"'));
+  const [semFala] = montarCsv(banco, [entrevista("b", jovem, { qualidade_de_vida: "Boa" })]).split("\r\n");
+  assert.ok(!semFala.includes("_fala"));
+});
