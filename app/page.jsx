@@ -8,7 +8,7 @@ import Icone from "@/components/Icone";
 import Topo from "@/components/Topo";
 import banco from "@/data/perguntas.json";
 import { apagarEntrevista, listarEntrevistas, novoId, salvarEntrevista } from "@/lib/db.mjs";
-import { anotarApagada, buscarTerritorios, garantirIdentidade } from "@/lib/enviar.mjs";
+import { anotarApagada, buscarTerritorios, garantirIdentidade, territoriosGuardados } from "@/lib/enviar.mjs";
 import { baixar, entrevistasDesde, montarZip } from "@/lib/exportar.mjs";
 import { montarFormulario, progresso } from "@/lib/montar-formulario.mjs";
 import { ULTIMA_EXPORTACAO, infoDoAparelho, registrarErro } from "@/lib/registro.mjs";
@@ -79,6 +79,8 @@ export default function Inicio() {
     window.addEventListener("sincronizado", atualizar);
     setUltimaExportacao(lerLocal(ULTIMA_EXPORTACAO));
     setBateria(lerLocal(BATERIA));
+    // Sinal fraco segura a rota por até 15 s: a lista guardada aparece antes.
+    setDaEquipe(territoriosGuardados());
     buscarTerritorios().then(setDaEquipe, () => {});
     const conta = garantirIdentidade();
     setContaAntiga(Boolean(conta && !conta.usuario));

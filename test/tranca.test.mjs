@@ -38,7 +38,7 @@ function tela(arquivo, nome, { conta = null, fetch, seguro = true, entrevistas =
     CARGOS, CATEGORIAS, FAIXAS, GENEROS, ULTIMA_EXPORTACAO: "ultima-exportacao", chaveComunidade, listaDeTerritorios, porMunicipio,
     Topo: "header", Icone: "svg", Link: "a",
   };
-  const envio = runInNewContext(`(() => { ${codigo("lib/enviar.mjs")}\nreturn { ABERTA, acessar, buscarTerritorios, embaralhar, garantirIdentidade, sair, vincular }; })();`, contexto);
+  const envio = runInNewContext(`(() => { ${codigo("lib/enviar.mjs")}\nreturn { ABERTA, acessar, buscarTerritorios, embaralhar, garantirIdentidade, sair, territoriosGuardados, vincular }; })();`, contexto);
   Object.assign(contexto, envio);
   // Os hooks ficam locais ao teste; JSX e operações de conta executam o código de produção.
   const compilado = swc.transformSync(codigo(arquivo), { jsc: { parser: { syntax: "ecmascript", jsx: true }, target: "es2022", transform: { react: { runtime: "classic" } } } }).code;
@@ -171,6 +171,12 @@ test("Início lista os territórios da equipe, abre com um toque e troca sem apa
   app.buscar((e) => e.props?.["aria-label"] === "Novo território").props.onChange({ target: { value: " dona ines " } }); app.render();
   app.botao("Abrir território").props.onClick(); app.render();
   assert.equal(app.armazem.get("bateria-municipio"), "Dona Inês", "Nome digitado igual a um da lista usa a grafia da lista");
+});
+
+test("Início com sinal fraco mostra a lista guardada antes da rede responder", async () => {
+  const app = tela("app/page.jsx", "Inicio", { conta: ANA, local: { "territorios-equipe": '["Patos"]' }, fetch: () => new Promise(() => {}) });
+  await esperar(); app.render();
+  assert.ok(opcao(app, "Patos"), "A lista guardada aparece sem esperar a rota");
 });
 
 test("Início mantém aberto o território que já estava aberto antes da atualização", async () => {

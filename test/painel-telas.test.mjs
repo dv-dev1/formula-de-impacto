@@ -46,7 +46,7 @@ async function tela(arquivo, nome, { locais = [], importadas = [], dados = { pap
     useRouter: () => ({ prefetch() {} }), pendentes: () => [],
     Topo: "header", Icone: "svg", Link: "a",
   };
-  Object.assign(contexto, runInNewContext(`(() => { ${codigo("lib/enviar.mjs")}\nreturn { buscarDoBanco, buscarTerritorios, garantirIdentidade, lerApagadas }; })();`, contexto));
+  Object.assign(contexto, runInNewContext(`(() => { ${codigo("lib/enviar.mjs")}\nreturn { buscarDoBanco, buscarTerritorios, garantirIdentidade, lerApagadas, territoriosGuardados }; })();`, contexto));
   Object.assign(contexto, runInNewContext(`(() => { ${codigo("lib/exportar.mjs")}\nreturn { montarZip }; })();`, contexto));
   const compilado = swc.transformSync(codigo(arquivo), { jsc: { parser: { syntax: "ecmascript", jsx: true }, target: "es2022", transform: { react: { runtime: "classic" } } } }).code;
   const componente = runInNewContext(`${compilado}\n${nome};`, contexto);

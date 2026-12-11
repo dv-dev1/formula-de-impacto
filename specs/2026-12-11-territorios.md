@@ -39,8 +39,9 @@ no mesmo dia não podem se misturar na consulta por dia. A **equipe inteira** v�
 ## Critério de aceite
 - `npm test` dá `fail 0`. Cada teste novo é visto falhando antes de valer.
   - `servidor.test`:
-    - a rota junta territórios de duas contas, sem as apagadas nem as vazias;
-    - "Patos" e "patos " viram um só território;
+    - a rota junta territórios de duas contas, sem as apagadas nem as vazias, com o nome aparado;
+    - "Patos" e "patos" saem da rota como grafias distintas e viram um só botão no cliente
+      (`listaDeTerritorios`, em `territorio.test`), porque o worker não importa `territorio.mjs`;
     - sem credencial a resposta é 401.
   - `enviar.test`: `buscarTerritorios` guarda a lista e, sem sinal, devolve a última guardada.
   - `tranca.test` (Início):
