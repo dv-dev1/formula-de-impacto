@@ -7,7 +7,7 @@ import React from "react";
 
 import { CARGOS, CATEGORIAS, FAIXAS, GENEROS } from "../lib/rotulos.mjs";
 import { daConta, erroDeLogin, normalizarUsuario, pendentesDeEnvio, versaoDe } from "../lib/sincronizar.mjs";
-import { chaveComunidade, porMunicipio } from "../lib/territorio.mjs";
+import { chaveComunidade, listaDeTerritorios, porMunicipio } from "../lib/territorio.mjs";
 
 const CHAVE = "acesso-formula-impacto";
 const ANA = { id: "ana", nome: "Ana", usuario: "ana", segredo: "ab".repeat(32), registrada: true, sal: "sal-antigo", resumo: "bf730debdec8b8afae7baa74e4068fe488f1df6b3a005d154c48eb0b3dcde05e" };
@@ -15,8 +15,8 @@ const codigo = (arquivo) => readFileSync(new URL(`../${arquivo}`, import.meta.ur
 const elementos = (arvore) => !arvore || typeof arvore !== "object" ? [] : Array.isArray(arvore) ? arvore.flatMap(elementos) : [arvore, ...elementos(arvore.props?.children)];
 const texto = (arvore) => arvore == null || typeof arvore === "boolean" ? "" : typeof arvore !== "object" ? String(arvore) : Array.isArray(arvore) ? arvore.map(texto).join("") : texto(arvore.props?.children);
 
-function tela(arquivo, nome, { conta = null, fetch, seguro = true, entrevistas = [] } = {}) {
-  const armazem = new Map(conta ? [[CHAVE, JSON.stringify(conta)]] : []);
+function tela(arquivo, nome, { conta = null, fetch, seguro = true, entrevistas = [], local = {} } = {}) {
+  const armazem = new Map([...(conta ? [[CHAVE, JSON.stringify(conta)]] : []), ...Object.entries(local)]);
   const sessao = new Map();
   const pedidos = [];
   const estados = [];
@@ -35,10 +35,10 @@ function tela(arquivo, nome, { conta = null, fetch, seguro = true, entrevistas =
     useState: (inicial) => { const atual = indice++; if (!(atual in estados)) estados[atual] = inicial; return [estados[atual], (valor) => { estados[atual] = typeof valor === "function" ? valor(estados[atual]) : valor; }]; },
     useEffect: (efeito) => { if (!montada) efeitos.push(efeito); },
     useRouter: () => ({ prefetch() {} }), pendentes: () => [], entrevistasDesde: () => [],
-    CARGOS, CATEGORIAS, FAIXAS, GENEROS, ULTIMA_EXPORTACAO: "ultima-exportacao", chaveComunidade, porMunicipio,
+    CARGOS, CATEGORIAS, FAIXAS, GENEROS, ULTIMA_EXPORTACAO: "ultima-exportacao", chaveComunidade, listaDeTerritorios, porMunicipio,
     Topo: "header", Icone: "svg", Link: "a",
   };
-  const envio = runInNewContext(`(() => { ${codigo("lib/enviar.mjs")}\nreturn { ABERTA, acessar, embaralhar, garantirIdentidade, sair, vincular }; })();`, contexto);
+  const envio = runInNewContext(`(() => { ${codigo("lib/enviar.mjs")}\nreturn { ABERTA, acessar, buscarTerritorios, embaralhar, garantirIdentidade, sair, vincular }; })();`, contexto);
   Object.assign(contexto, envio);
   // Os hooks ficam locais ao teste; JSX e operações de conta executam o código de produção.
   const compilado = swc.transformSync(codigo(arquivo), { jsc: { parser: { syntax: "ecmascript", jsx: true }, target: "es2022", transform: { react: { runtime: "classic" } } } }).code;
@@ -148,18 +148,36 @@ test("Início oferece criar usuário e senha somente para conta antiga", async (
   }
 });
 
-test("Início pede o município da bateria antes de começar, e encerrar só volta a pedir", async () => {
-  const app = tela("app/page.jsx", "Inicio", { conta: ANA });
-  await Promise.resolve(); app.render();
-  assert.equal(app.botao("Abra a bateria para começar").props.disabled, true);
-  app.buscar((e) => e.props?.["aria-label"] === "Município").props.onChange({ target: { value: " Dona Inês " } }); app.render();
-  app.botao("Abrir bateria").props.onClick(); app.render();
-  assert.equal(app.armazem.get("bateria-municipio"), "Dona Inês");
-  assert.match(texto(app.arvore), /Bateria em Dona Inês · 0 entrevista\(s\)/);
-  app.botao("Encerrar bateria").props.onClick(); app.render();
-  app.botao("Encerrar mesmo?").props.onClick(); app.render();
+const esperar = () => new Promise((fim) => setTimeout(fim, 20));
+const daEquipe = (lista) => async (url) => url === "/api/territorios" ? Response.json({ territorios: lista }) : Response.json({ ids: [] });
+const opcao = (app, nome) => app.buscar((e) => e.type === "button" && e.props.className === "opcao" && texto(e) === nome);
+
+test("Início lista os territórios da equipe, abre com um toque e troca sem apagar", async () => {
+  const app = tela("app/page.jsx", "Inicio", { conta: ANA, fetch: daEquipe(["Patos", "Dona Inês"]) });
+  await esperar(); app.render();
+  assert.equal(app.botao("Escolha o território para começar").props.disabled, true);
+  assert.match(texto(app.arvore), /Em qual território você vai entrevistar\?/);
+  assert.ok(opcao(app, "Dona Inês"));
+  opcao(app, "Patos").props.onClick(); app.render();
+  assert.equal(app.armazem.get("bateria-municipio"), "Patos");
+  assert.match(texto(app.arvore), /Território: Patos · 0 entrevista\(s\)/);
+  app.botao("Trocar de território").props.onClick(); app.render();
   assert.equal(app.armazem.has("bateria-municipio"), false);
-  assert.ok(app.botao("Abrir bateria"));
+  assert.ok(opcao(app, "Patos"));
+  app.buscar((e) => e.props?.["aria-label"] === "Novo território").props.onChange({ target: { value: " Serra Branca " } }); app.render();
+  app.botao("Abrir território").props.onClick(); app.render();
+  assert.equal(app.armazem.get("bateria-municipio"), "Serra Branca");
+  app.botao("Trocar de território").props.onClick(); app.render();
+  app.buscar((e) => e.props?.["aria-label"] === "Novo território").props.onChange({ target: { value: " dona ines " } }); app.render();
+  app.botao("Abrir território").props.onClick(); app.render();
+  assert.equal(app.armazem.get("bateria-municipio"), "Dona Inês", "Nome digitado igual a um da lista usa a grafia da lista");
+});
+
+test("Início mantém aberto o território que já estava aberto antes da atualização", async () => {
+  const app = tela("app/page.jsx", "Inicio", { conta: ANA, local: { "bateria-municipio": "Patos" } });
+  await esperar(); app.render();
+  assert.match(texto(app.arvore), /Território: Patos · 0 entrevista\(s\)/);
+  assert.equal(app.botao("Começar entrevista").props.disabled, true, "Sem perfil escolhido o botão continua desligado");
 });
 
 test("Conta vincula usuário e senha mantendo ID e segredo da conta antiga", async () => {

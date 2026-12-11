@@ -16,7 +16,7 @@ if (SINCRONIZAR && new URL(BASE).origin === "https://formula-de-impacto.pages.de
 }
 
 const { cdp, js, fechar } = await conectar(PORTA);
-const { abrirBateria, clicar, preencher, passarPelaTranca, limparAparelho, semearConta, acessarPelaTela } = comandos(js);
+const { abrirTerritorio, clicar, preencher, passarPelaTranca, limparAparelho, semearConta, acessarPelaTela } = comandos(js);
 
 const resultados = [];
 function checar(nome, ok, detalhe = "") {
@@ -90,14 +90,14 @@ await cdp("Page.enable");
 await cdp("Runtime.enable");
 await cdp("Network.enable");
 if (!SINCRONIZAR) {
-  await cdp("Network.setBlockedURLs", { urls: ["*/api/sincronizar*", "*/api/painel*", "*/api/conta*", "*/api/entrar*"] });
+  await cdp("Network.setBlockedURLs", { urls: ["*/api/sincronizar*", "*/api/painel*", "*/api/territorios*", "*/api/conta*", "*/api/entrar*"] });
 }
 await cdp("Emulation.setDeviceMetricsOverride", { width: 800, height: 1280, deviceScaleFactor: 1, mobile: true });
 if (!SINCRONIZAR) {
   await irPara("/");
   const vazou = await js(`
     const vazadas = [];
-    for (const rota of ["/api/painel", "/api/sincronizar", "/api/conta", "/api/conta/vincular", "/api/entrar"]) {
+    for (const rota of ["/api/painel", "/api/territorios", "/api/sincronizar", "/api/conta", "/api/conta/vincular", "/api/entrar"]) {
       try { await fetch(rota); vazadas.push(rota); } catch {}
     }
     return vazadas;
@@ -159,7 +159,7 @@ const abrirEntrevista = async (perfil) => {
   // Cada cenário roda numa aba nova e a sessão destrancada mora no sessionStorage, que é
   // por aba: sem passar pela tranca aqui, a tela de perfil nem chega a existir.
   await passarPelaTranca();
-  await abrirBateria();
+  await abrirTerritorio();
   for (const rotulo of perfil) {
     if (!(await clicar(rotulo))) throw new Error(`botão sumiu: ${rotulo}`);
     await espera(300);
@@ -898,31 +898,32 @@ await cenario("25-login", async () => {
   checar("25-login: a senha da conta destrava B", (await textoDaTela()).includes("Quem você vai entrevistar?"));
 });
 
-await cenario("26-bateria", async () => {
+await cenario("26-territorio", async () => {
   await irPara("/");
   await limparAparelho();
   await semearConta();
   await irPara("/");
   await passarPelaTranca();
-  const travado = await js(`return [...document.querySelectorAll("button")].find((b) => /bateria para começar/.test(b.textContent))?.disabled === true;`);
-  checar("26-bateria: sem bateria, o botão de começar fica desligado e diz por quê", travado);
-  await abrirBateria("Dona Inês");
+  const travado = await js(`return [...document.querySelectorAll("button")].find((b) => /território para começar/.test(b.textContent))?.disabled === true;`);
+  checar("26-territorio: sem território, o botão de começar fica desligado e diz por quê", travado);
+  await abrirTerritorio("Dona Inês");
   for (const rotulo of ["Liderança comunitária", "Mulher"]) await clicar(rotulo);
   await espera(300);
   await clicar("Começar entrevista");
   await espera(2400);
-  const municipio = await js(`return document.querySelector('input[aria-label="Município"]')?.value ?? null;`);
-  checar("26-bateria: entrevista nasce com o município da bateria", municipio === "Dona Inês", String(municipio));
+  const municipio = await js(`return document.querySelector('input[aria-label="Território (município)"]')?.value ?? null;`);
+  checar("26-territorio: entrevista nasce com o território aberto", municipio === "Dona Inês", String(municipio));
   await irPara("/");
   const pasta = await js(`return [...document.querySelectorAll("details.pasta > summary")].map((s) => s.textContent.trim());`);
-  checar("26-bateria: Início mostra a pasta do município", pasta.includes("Dona Inês (1)"), JSON.stringify(pasta));
-  await clicar("Encerrar bateria");
-  await espera(200);
-  await clicar("Encerrar mesmo?");
+  checar("26-territorio: Início mostra a pasta do território", pasta.includes("Dona Inês (1)"), JSON.stringify(pasta));
+  await clicar("Trocar de território");
   await espera(400);
   const depois = await textoDaTela();
-  checar("26-bateria: encerrar volta a pedir o município", depois.includes("Em qual município é esta bateria?"));
-  checar("26-bateria: encerrar não apaga a pasta", depois.includes("Dona Inês (1)"));
+  checar("26-territorio: trocar volta a pedir o território", depois.includes("Em qual território você vai entrevistar?"));
+  checar("26-territorio: trocar não apaga a pasta", depois.includes("Dona Inês (1)"));
+  checar("26-territorio: o território usado vira botão na lista", await clicar("Dona Inês"));
+  await espera(400);
+  checar("26-territorio: tocar no botão reabre o território", (await textoDaTela()).includes("Território: Dona Inês · 1 entrevista(s)"));
 });
 
 await cenario("27-falar-mais", async () => {

@@ -172,7 +172,7 @@ test("pastas por município juntam caixa e espaço, a mais recente primeiro e se
   assert.deepEqual(pastas.map((p) => [p.chave, p.rotulo, p.entrevistas.map((e) => e.id)]), [
     ["patos", "patos", ["a", "c"]],
     ["dona ines", "Dona Inês", ["b"]],
-    ["", "Sem município", ["d", "e"]],
+    ["", "Sem território", ["d", "e"]],
   ]);
 });
 

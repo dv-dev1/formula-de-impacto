@@ -9,7 +9,7 @@ const SAIDA = process.env.SAIDA ?? "video/public/telas";
 const DENSIDADE = Number(process.env.DENSIDADE ?? 2);
 
 const { cdp, js, fechar } = await conectar(Number(process.env.CDP_PORT ?? 9223));
-const { abrirBateria, clicar, preencher, passarPelaTranca, limparAparelho } = comandos(js);
+const { abrirTerritorio, clicar, preencher, passarPelaTranca, limparAparelho } = comandos(js);
 
 await cdp("Page.enable");
 await cdp("Runtime.enable");
@@ -38,7 +38,7 @@ await limparAparelho();
 await ir("/");
 await passarPelaTranca();
 await foto("tablet-1-inicio");
-await abrirBateria();
+await abrirTerritorio();
 
 for (const rotulo of ["Agricultor(a) familiar", "Jovem (até 29 anos)", "Mulher"]) {
   await clicar(rotulo);

@@ -4,7 +4,7 @@
     {
       "id": "municipio",
       "secao": "Identificação",
-      "texto": "Município",
+      "texto": "Território (município)",
       "tipo": "texto"
     },
     {

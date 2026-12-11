@@ -150,7 +150,7 @@ const AUDITORIA = `
   return achados;
 `;
 
-const { abrirBateria, clicar, preencher, passarPelaTranca, limparAparelho, semearConta } = comandos(js);
+const { abrirTerritorio, clicar, preencher, passarPelaTranca, limparAparelho, semearConta } = comandos(js);
 
 async function foto(nome) {
   const { data } = await cdp("Page.captureScreenshot", { format: "png", captureBeyondViewport: true });
@@ -166,7 +166,7 @@ mkdirSync(SAIDA, { recursive: true });
 await cdp("Page.enable");
 await cdp("Runtime.enable");
 await cdp("Network.enable");
-await cdp("Network.setBlockedURLs", { urls: ["*/api/sincronizar*", "*/api/painel*", "*/api/conta*", "*/api/entrar*"] });
+await cdp("Network.setBlockedURLs", { urls: ["*/api/sincronizar*", "*/api/painel*", "*/api/territorios*", "*/api/conta*", "*/api/entrar*"] });
 // A bateria mede o build atual, não o que o service worker guardou de uma rodada anterior.
 await cdp("Network.setBypassServiceWorker", { bypass: true });
 
@@ -201,7 +201,7 @@ for (const device of DEVICES) {
   registrar(device, "inicio", await js(AUDITORIA));
   await foto(`${device.nome}-1-inicio`);
 
-  await abrirBateria();
+  await abrirTerritorio();
   for (const rotulo of ["Agricultor(a) familiar", "Jovem (até 29 anos)", "Mulher"]) {
     if (!(await clicar(rotulo))) problemas.push({ device: device.nome, tela: "inicio", tipo: "botao-sumido", texto: rotulo });
     await espera(320);

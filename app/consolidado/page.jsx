@@ -62,7 +62,7 @@ export default function Consolidado() {
   const matriz = useMemo(() => cobertura(recorte), [recorte]);
   const descricaoRecorte = [
     ...EIXOS.map(({ eixo, itens }) => itens.find((item) => item.valor === filtro[eixo])?.rotulo),
-    filtro.municipio !== null && `Município: ${municipios.find((m) => m.chave === filtro.municipio)?.rotulo ?? "Sem município"}`,
+    filtro.municipio !== null && `Território: ${municipios.find((m) => m.chave === filtro.municipio)?.rotulo ?? "Sem território"}`,
     filtro.comunidade !== null && `Comunidade: ${comunidades.find((c) => c.chave === filtro.comunidade)?.rotulo ?? "Sem comunidade"}`,
     filtro.entrevistador && `Entrevistador: ${filtro.entrevistador}`,
     filtro.desde && `De ${filtro.desde.split("-").reverse().join("/")}`,
@@ -139,10 +139,10 @@ export default function Consolidado() {
             ))}
             <div className="filtros-territorio nao-imprime">
               <label>
-                Município
+                Território
                 <select value={filtro.municipio === null ? "*" : filtro.municipio}
                   onChange={(e) => setFiltro((f) => ({ ...f, municipio: e.target.value === "*" ? null : e.target.value }))}>
-                  <option value="*">Todos os municípios</option>
+                  <option value="*">Todos os territórios</option>
                   {municipios.map(({ chave, rotulo }) => <option key={chave} value={chave}>{rotulo}</option>)}
                 </select>
               </label>

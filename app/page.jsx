@@ -8,13 +8,13 @@ import Icone from "@/components/Icone";
 import Topo from "@/components/Topo";
 import banco from "@/data/perguntas.json";
 import { apagarEntrevista, listarEntrevistas, novoId, salvarEntrevista } from "@/lib/db.mjs";
-import { anotarApagada, garantirIdentidade } from "@/lib/enviar.mjs";
+import { anotarApagada, buscarTerritorios, garantirIdentidade } from "@/lib/enviar.mjs";
 import { baixar, entrevistasDesde, montarZip } from "@/lib/exportar.mjs";
 import { montarFormulario, progresso } from "@/lib/montar-formulario.mjs";
 import { ULTIMA_EXPORTACAO, infoDoAparelho, registrarErro } from "@/lib/registro.mjs";
 import { CARGOS, CATEGORIAS, FAIXAS, GENEROS, descreverPerfil } from "@/lib/rotulos.mjs";
 import { daConta } from "@/lib/sincronizar.mjs";
-import { chaveComunidade, porMunicipio } from "@/lib/territorio.mjs";
+import { chaveComunidade, listaDeTerritorios, porMunicipio } from "@/lib/territorio.mjs";
 import { pendentes } from "@/lib/transcrever.mjs";
 
 const lerLocal = (chave) => {
@@ -63,7 +63,7 @@ export default function Inicio() {
   const [persistido, setPersistido] = useState(true);
   const [bateria, setBateria] = useState(null);
   const [municipioDigitado, setMunicipioDigitado] = useState("");
-  const [encerrando, setEncerrando] = useState(false);
+  const [daEquipe, setDaEquipe] = useState([]);
 
   useEffect(() => {
     const atualizar = () => {
@@ -79,6 +79,7 @@ export default function Inicio() {
     window.addEventListener("sincronizado", atualizar);
     setUltimaExportacao(lerLocal(ULTIMA_EXPORTACAO));
     setBateria(lerLocal(BATERIA));
+    buscarTerritorios().then(setDaEquipe, () => {});
     const conta = garantirIdentidade();
     setContaAntiga(Boolean(conta && !conta.usuario));
     // ponytail: persisted() no Safari iOS a confirmar; o aviso some se ele sempre disser false sem PWA.
@@ -102,10 +103,13 @@ export default function Inicio() {
   const daBateria = pastas.find((p) => p.chave === chaveBateria)?.entrevistas.length ?? 0;
   // A pasta da bateria aberta vem primeiro; as outras seguem a ordem de porMunicipio.
   const pastasNaTela = [...pastas].sort((a, b) => (b.chave === chaveBateria) - (a.chave === chaveBateria));
+  const territorios = listaDeTerritorios(daEquipe, entrevistas);
 
-  function abrirBateria() {
-    const municipio = municipioDigitado.trim();
-    if (!municipio) return;
+  function abrirBateria(nome) {
+    const digitado = nome.trim();
+    if (!digitado) return;
+    // Nome igual a um da lista, só com caixa ou acento diferente, fica com a grafia da lista.
+    const municipio = territorios.find((t) => chaveComunidade(t) === chaveComunidade(digitado)) ?? digitado;
     try {
       localStorage.setItem(BATERIA, municipio);
     } catch {
@@ -119,10 +123,9 @@ export default function Inicio() {
     try {
       localStorage.removeItem(BATERIA);
     } catch {
-      /* idem: o estado da tela já basta para pedir o município de novo */
+      /* idem: o estado da tela já basta para pedir o território de novo */
     }
     setBateria(null);
-    setEncerrando(false);
   }
 
   async function comecar() {
@@ -227,40 +230,37 @@ export default function Inicio() {
         )}
         {bateria === null ? (
           <div className="cartao">
-            <p className="enunciado">Em qual município é esta bateria?</p>
+            <p className="enunciado">Em qual território você vai entrevistar?</p>
+            {territorios.length > 0 && (
+              <div className="opcoes" style={{ marginBottom: 16 }}>
+                {territorios.map((nome) => (
+                  <button key={nome} type="button" className="opcao" onClick={() => abrirBateria(nome)}>
+                    <span className="marcador redondo" aria-hidden="true" />
+                    <span>{nome}</span>
+                  </button>
+                ))}
+              </div>
+            )}
             <input
               type="text"
               value={municipioDigitado}
               onChange={(e) => setMunicipioDigitado(e.target.value)}
-              onKeyDown={(e) => e.key === "Enter" && abrirBateria()}
-              aria-label="Município"
-              list="municipios-da-bateria"
+              onKeyDown={(e) => e.key === "Enter" && abrirBateria(municipioDigitado)}
+              aria-label="Novo território"
+              placeholder="Novo território"
             />
-            <datalist id="municipios-da-bateria">
-              {pastas.filter((p) => p.chave).map((p) => <option key={p.chave} value={p.rotulo} />)}
-            </datalist>
-            <button type="button" className="botao" style={{ marginTop: 12 }} onClick={abrirBateria} disabled={!municipioDigitado.trim()}>
-              Abrir bateria
+            <button type="button" className="botao" style={{ marginTop: 12 }} onClick={() => abrirBateria(municipioDigitado)} disabled={!municipioDigitado.trim()}>
+              Abrir território
             </button>
           </div>
         ) : (
           <div className="cartao">
             <p style={{ margin: 0 }}>
-              Bateria em <b>{bateria}</b> · {daBateria} entrevista(s)
+              Território: <b>{bateria}</b> · {daBateria} entrevista(s)
             </p>
-            <button
-              type="button"
-              className="botao secundario"
-              style={{ marginTop: 12 }}
-              data-armado={encerrando}
-              onClick={() => (encerrando ? encerrarBateria() : setEncerrando(true))}
-              onBlur={() => setEncerrando(false)}
-            >
-              {encerrando ? "Encerrar mesmo?" : "Encerrar bateria"}
+            <button type="button" className="botao secundario" style={{ marginTop: 12 }} onClick={encerrarBateria}>
+              Trocar de território
             </button>
-            <p className="discreto" style={{ margin: "8px 0 0" }}>
-              Encerrar não apaga nada: as entrevistas ficam na pasta do município.
-            </p>
           </div>
         )}
 
@@ -395,7 +395,7 @@ export default function Inicio() {
 
       <div className="rodape">
         <button type="button" className="botao" onClick={comecar} disabled={!completo || bateria === null}>
-          {bateria === null ? "Abra a bateria para começar" : "Começar entrevista"}
+          {bateria === null ? "Escolha o território para começar" : "Começar entrevista"}
         </button>
       </div>
     </>

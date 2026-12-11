@@ -78,12 +78,14 @@ export function comandos(js) {
       return true;
     `);
 
-  // Sem bateria aberta o Início não deixa começar entrevista; quem já tem bateria segue nela.
-  const abrirBateria = async (municipio = "Patos") => {
-    if (!(await js(`return [...document.querySelectorAll("button")].some((b) => b.textContent.trim() === "Abrir bateria");`))) return false;
-    await preencher("Município", municipio);
-    await espera(200);
-    await clicar("Abrir bateria");
+  // Sem território aberto o Início não deixa começar entrevista; quem já tem um aberto segue nele.
+  const abrirTerritorio = async (nome = "Patos") => {
+    if (!(await js(`return [...document.querySelectorAll("button")].some((b) => b.textContent.trim() === "Abrir território");`))) return false;
+    if (!(await clicar(nome))) {
+      await preencher("Novo território", nome);
+      await espera(200);
+      await clicar("Abrir território");
+    }
     await espera(300);
     return true;
   };
@@ -153,5 +155,5 @@ export function comandos(js) {
     await js(`localStorage.clear(); sessionStorage.clear(); return true;`);
   };
 
-  return { abrirBateria, clicar, digitarEm, preencher, passarPelaTranca, limparAparelho, semearConta, acessarPelaTela };
+  return { abrirTerritorio, clicar, digitarEm, preencher, passarPelaTranca, limparAparelho, semearConta, acessarPelaTela };
 }

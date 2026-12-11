@@ -46,7 +46,7 @@ async function tela(arquivo, nome, { locais = [], importadas = [], dados = { pap
     useRouter: () => ({ prefetch() {} }), pendentes: () => [],
     Topo: "header", Icone: "svg", Link: "a",
   };
-  Object.assign(contexto, runInNewContext(`(() => { ${codigo("lib/enviar.mjs")}\nreturn { buscarDoBanco, garantirIdentidade, lerApagadas }; })();`, contexto));
+  Object.assign(contexto, runInNewContext(`(() => { ${codigo("lib/enviar.mjs")}\nreturn { buscarDoBanco, buscarTerritorios, garantirIdentidade, lerApagadas }; })();`, contexto));
   Object.assign(contexto, runInNewContext(`(() => { ${codigo("lib/exportar.mjs")}\nreturn { montarZip }; })();`, contexto));
   const compilado = swc.transformSync(codigo(arquivo), { jsc: { parser: { syntax: "ecmascript", jsx: true }, target: "es2022", transform: { react: { runtime: "classic" } } } }).code;
   const componente = runInNewContext(`${compilado}\n${nome};`, contexto);
@@ -186,4 +186,14 @@ test("painel mantém banco e equipe após falha temporária e limpa ao ficar off
   await app.evento("offline");
   assert.equal(numeros(app, "Meu painel")[0], "1");
   assert.equal(secao(app, "Equipe"), undefined);
+});
+
+test("Início sem sinal mostra só as pastas do aparelho e abre território novo", async () => {
+  const locais = [entrevista("e1", { respostas: { municipio: "Juazeirinho" } })];
+  const app = await tela("app/page.jsx", "Inicio", { locais, online: false });
+  const opcao = (nome) => app.buscar((e) => e.type === "button" && e.props.className === "opcao" && texto(e) === nome);
+  assert.ok(opcao("Juazeirinho"));
+  app.buscar((e) => e.props?.["aria-label"] === "Novo território").props.onChange({ target: { value: "Itapororoca" } }); app.render();
+  app.buscar((e) => e.type === "button" && texto(e) === "Abrir território").props.onClick(); app.render();
+  assert.match(texto(app.arvore), /Território: Itapororoca · 0 entrevista\(s\)/);
 });
