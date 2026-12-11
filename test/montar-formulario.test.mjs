@@ -273,3 +273,23 @@ test("fala de pergunta de marcar fica enquanto a pergunta aparece e sai junto co
 test("fala de pergunta de marcar não conta como resposta de versão anterior", () => {
   assert.deepEqual(respostasForaDoBanco(banco, { qualidade_de_vida_fala: { texto: "Melhorou" } }), []);
 });
+
+// Entrevistas do banco versão 2 (campo de 10/12/2026): o perfil não muda durante a entrevista,
+// então resposta a pergunta que hoje não cabe no perfil só pode ter vindo do banco antigo.
+test("editar entrevista do banco antigo não apaga resposta que o banco novo deixou de perguntar ao perfil", () => {
+  const agricultor = { categoria: "agricultor", faixa: "adulto", genero: "masculino" };
+  const antiga = { nome: "João", segmento_produtivo: "Outro", segmento_produtivo_outro: "Mel", apoios_necessarios: ["Crédito"] };
+  const editada = limparOrfas(banco, agricultor, { ...antiga, municipio: "Patos" });
+  assert.equal(editada.segmento_produtivo, "Outro");
+  assert.equal(editada.segmento_produtivo_outro, "Mel");
+  assert.deepEqual(editada.apoios_necessarios, ["Crédito"]);
+  const cultura = { categoria: "poder_publico", cargo: "cultura", faixa: "adulto", genero: "feminino" };
+  assert.deepEqual(limparOrfas(banco, cultura, { gestao_programas: ["PNAE"], municipio: "Patos" }).gestao_programas, ["PNAE"]);
+});
+
+test("ficha lista como versão anterior a resposta que o banco novo deixou de perguntar ao perfil", () => {
+  const agricultor = { categoria: "agricultor", faixa: "adulto", genero: "masculino" };
+  const respostas = { nome: "João", segmento_produtivo: "Outro", segmento_produtivo_outro: "Mel" };
+  assert.deepEqual(respostasForaDoBanco(banco, respostas, agricultor).map((r) => r.id), ["segmento_produtivo", "segmento_produtivo_outro"]);
+  assert.deepEqual(respostasForaDoBanco(banco, respostas, lideranca), []);
+});

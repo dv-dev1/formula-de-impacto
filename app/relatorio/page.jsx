@@ -80,7 +80,7 @@ export default function Ficha() {
   const perguntas = montarFormulario(banco, entrevista.perfil, entrevista.respostas);
   const { feitas, total } = progresso(perguntas, entrevista.respostas);
   const duracao = duracaoMinutos(entrevista);
-  const anteriores = respostasForaDoBanco(banco, entrevista.respostas);
+  const anteriores = respostasForaDoBanco(banco, entrevista.respostas, entrevista.perfil);
   const gravados = audiosDaResposta(entrevista, audios);
 
   return (
