@@ -10,12 +10,12 @@ Funciona sem sinal de celular: é onde a entrevista acontece.
 
 ```
 $ npm test
-ℹ tests 170
-ℹ pass 170
+ℹ tests 181
+ℹ pass 181
 ℹ fail 0
 
 $ npm run validar
-88 verificações · 87 passaram · 1 falharam
+90 verificações · 89 passaram · 1 falharam
   FALHA 13-limite: rajada de pedidos do mesmo IP recebe 429 — 400,400,400,…
 
 $ npm run test:ui
@@ -57,11 +57,14 @@ Uma pergunta pertence a um perfil por tag, não por formulário separado:
 São 30 perfis possíveis (13 cargos no poder público) e cada um recebe de 23 a 41 perguntas — um
 teste prende esse intervalo.
 
-## Bateria e "Falar mais"
+## Território e "Falar mais"
 
-O Início pede o município antes da primeira entrevista ("Abrir bateria"). Toda entrevista nova já
-nasce com a pergunta Município preenchida, e a lista fica em pastas por município. "Encerrar
-bateria" só volta a pedir o município; nada é apagado. O consolidado filtra por município.
+O Início pede o território (o município) antes da primeira entrevista. A lista de botões junta os
+territórios em que a equipe já entrevistou (`GET /api/territorios`, guardada no tablet para usar
+sem sinal) e as pastas do aparelho; "Novo território" cria outro. Toda entrevista nova já nasce
+com a pergunta "Território (município)" preenchida, e a lista fica em pastas por território.
+"Trocar de território" só volta à lista; nada é apagado. Consolidado e painel filtram por
+território e período.
 
 Toda pergunta de marcar tem o botão "Falar mais": a fala fica em `<id>_fala`, passa pela mesma fila
 de transcrição e aparece na ficha, no CSV (logo depois da pergunta) e nas falas do consolidado.
