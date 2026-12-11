@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import test from "node:test";
 
 import { agruparPorSecao, idadeForaDaFaixa, limparOrfas, montarFormulario, progresso, respondida, respostasForaDoBanco } from "../lib/montar-formulario.mjs";
+import { CARGOS } from "../lib/rotulos.mjs";
 
 const banco = JSON.parse(readFileSync(new URL("../data/perguntas.json", import.meta.url)));
 const ids = (perfil, respostas) => montarFormulario(banco, perfil, respostas).map((p) => p.id);
@@ -57,8 +58,7 @@ test("todo perfil fica entre 23 e 41 perguntas", () => {
       for (const genero of ["masculino", "feminino"]) perfis.push({ categoria, faixa, genero });
     }
   }
-  const cargos = ["prefeito", "cultura", "administracao", "desenvolvimento_meio_ambiente", "financas"];
-  for (const cargo of cargos) {
+  for (const { valor: cargo } of CARGOS) {
     perfis.push({ categoria: "poder_publico", cargo, faixa: "adulto", genero: "masculino" });
   }
   for (const categoria of ["lideranca", "cooperativa", "ater", "instituicao_financeira", "outro_ator"]) {
@@ -195,5 +195,60 @@ test("integridade do banco: tipos, opções, outro, máximo e ids válidos", () 
     if (pergunta.maximo !== undefined) assert.ok(pergunta.maximo < pergunta.opcoes?.length, `${pergunta.id}: máximo não menor que opções`);
     if (pergunta.tipo === "escala") assert.equal(pergunta.opcoes?.length, 5, `${pergunta.id}: escala sem cinco opções`);
     if (["unica", "multipla"].includes(pergunta.tipo)) assert.ok(pergunta.opcoes?.length >= 2, `${pergunta.id}: menos de duas opções`);
+  }
+});
+
+const naoProdutores = ["lideranca", "cooperativa", "ater", "instituicao_financeira", "outro_ator"];
+const secretario = (cargo) => ({ categoria: "poder_publico", cargo, faixa: "adulto", genero: "feminino" });
+
+test("perguntas redundantes saíram do banco", () => {
+  const todos = banco.perguntas.map((p) => p.id);
+  for (const id of ["apoios_necessarios", "aspecto_cooperacao", "aspecto_inovacao", "jovem_estimulo"]) {
+    assert.ok(!todos.includes(id), id);
+  }
+});
+
+test("percepção do território vai só para quem não é produtor nem poder público", () => {
+  for (const categoria of naoProdutores) assert.ok(ids({ categoria, genero: "feminino" }).includes("percepcao_retrato"), categoria);
+  assert.ok(!ids(agricultorJovem).includes("percepcao_retrato"));
+  assert.ok(!ids(prefeito).includes("percepcao_retrato"));
+});
+
+test("gestão de programas rurais vai para prefeito e agricultura, não para saúde", () => {
+  assert.ok(ids(prefeito).includes("gestao_programas"));
+  assert.ok(ids(secretario("agricultura")).includes("gestao_programas"));
+  assert.ok(!ids(secretario("saude")).includes("gestao_programas"));
+  assert.ok(ids(secretario("saude")).includes("gestao_gargalo"));
+});
+
+test("segmento produtivo não repete a atividade de quem já disse que produz", () => {
+  assert.ok(!ids(agricultorJovem).includes("segmento_produtivo"));
+  assert.ok(ids(lideranca).includes("segmento_produtivo"));
+  assert.ok(ids(prefeito).includes("segmento_produtivo"));
+});
+
+test("reconhecimento no documento só aparece para quem tem o documento", () => {
+  const mulher = { categoria: "agricultor", faixa: "adulto", genero: "feminino" };
+  assert.ok(!ids(mulher).includes("trabalho_reconhecido"));
+  assert.ok(!ids(mulher, { documento_produtor: "Não tenho" }).includes("trabalho_reconhecido"));
+  assert.ok(ids(mulher, { documento_produtor: "Sim, ativa" }).includes("trabalho_reconhecido"));
+  assert.ok(ids(mulher, { documento_produtor: "Tenho, mas está vencida" }).includes("trabalho_reconhecido"));
+});
+
+test("outra secretaria pede o nome da pasta; as conhecidas não", () => {
+  assert.ok(ids(secretario("outra_secretaria")).includes("secretaria_nome"));
+  assert.ok(!ids(prefeito).includes("secretaria_nome"));
+});
+
+test("município é a primeira pergunta de todo perfil", () => {
+  for (const perfil of [agricultorJovem, prefeito, lideranca, secretario("esporte")]) {
+    assert.equal(montarFormulario(banco, perfil)[0].id, "municipio", JSON.stringify(perfil));
+  }
+});
+
+test("toda pasta conhecida tem pergunta própria no compromisso da pasta", () => {
+  for (const { valor: cargo } of CARGOS.filter((c) => c.valor !== "outra_secretaria")) {
+    const daPasta = banco.perguntas.filter((p) => p.secao === "Compromisso da pasta" && p.quando?.cargo?.includes(cargo));
+    assert.ok(daPasta.length >= 1, cargo);
   }
 });

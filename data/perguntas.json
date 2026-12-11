@@ -1,11 +1,24 @@
 {
-  "versao": "2",
+  "versao": "3",
   "perguntas": [
+    {
+      "id": "municipio",
+      "secao": "Identificação",
+      "texto": "Município",
+      "tipo": "texto"
+    },
     {
       "id": "nome",
       "secao": "Identificação",
       "texto": "Nome do entrevistado",
       "tipo": "texto"
+    },
+    {
+      "id": "secretaria_nome",
+      "secao": "Identificação",
+      "texto": "Qual secretaria?",
+      "tipo": "texto",
+      "quando": { "categoria": ["poder_publico"], "cargo": ["outra_secretaria"] }
     },
     {
       "id": "comunidade",
@@ -40,7 +53,8 @@
       "texto": "Segmento produtivo predominante",
       "tipo": "unica",
       "opcoes": ["Agricultura familiar", "Bioeconomia", "Economia criativa", "Turismo", "Outro"],
-      "outro": "Outro"
+      "outro": "Outro",
+      "quando": { "categoria": ["poder_publico", "lideranca", "cooperativa", "ater", "instituicao_financeira", "outro_ator"] }
     },
     {
       "id": "participa_organizacao",
@@ -48,6 +62,43 @@
       "texto": "Participa de associação, cooperativa ou sindicato?",
       "tipo": "unica",
       "opcoes": ["Sim, ativamente", "Sim, mas pouco", "Não participo", "Não existe aqui"]
+    },
+
+    {
+      "id": "percepcao_retrato",
+      "secao": "Percepção do território",
+      "texto": "Como você descreveria este lugar para alguém que nunca esteve aqui?",
+      "tipo": "audio",
+      "quando": { "categoria": ["lideranca", "cooperativa", "ater", "instituicao_financeira", "outro_ator"] }
+    },
+    {
+      "id": "percepcao_sentidos",
+      "secao": "Percepção do território",
+      "texto": "Quando você anda pela comunidade, o que vê, ouve e sente que mais chama a sua atenção?",
+      "tipo": "audio",
+      "quando": { "categoria": ["lideranca", "cooperativa", "ater", "instituicao_financeira", "outro_ator"] }
+    },
+    {
+      "id": "percepcao_mudanca",
+      "secao": "Percepção do território",
+      "texto": "Comparando com alguns anos atrás, o território hoje está…",
+      "tipo": "escala",
+      "opcoes": ["Muito pior", "Pior", "Igual", "Melhor", "Muito melhor"],
+      "quando": { "categoria": ["lideranca", "cooperativa", "ater", "instituicao_financeira", "outro_ator"] }
+    },
+    {
+      "id": "percepcao_orgulho",
+      "secao": "Percepção do território",
+      "texto": "Do que as pessoas daqui mais se orgulham?",
+      "tipo": "audio",
+      "quando": { "categoria": ["lideranca", "cooperativa", "ater", "instituicao_financeira", "outro_ator"] }
+    },
+    {
+      "id": "percepcao_preocupacao",
+      "secao": "Percepção do território",
+      "texto": "O que mais preocupa você quando pensa no futuro deste lugar?",
+      "tipo": "audio",
+      "quando": { "categoria": ["lideranca", "cooperativa", "ater", "instituicao_financeira", "outro_ator"] }
     },
 
     {
@@ -189,8 +240,9 @@
       "secao": "Mulher no território",
       "texto": "Seu trabalho na produção aparece nos documentos da propriedade (DAP/CAF, bloco de produtor)?",
       "tipo": "unica",
-      "opcoes": ["Sim, em meu nome", "Está só no nome do homem", "Não temos documento", "Não sei"],
-      "quando": { "categoria": ["agricultor", "quilombola", "assentado"], "genero": ["feminino"], "faixa": ["adulto"] }
+      "opcoes": ["Sim, em meu nome", "Está só no nome do homem", "Não sei"],
+      "quando": { "categoria": ["agricultor", "quilombola", "assentado"], "genero": ["feminino"], "faixa": ["adulto"] },
+      "se": { "pergunta": "documento_produtor", "responder": ["Sim, ativa", "Tenho, mas está vencida"] }
     },
 
     {
@@ -250,19 +302,6 @@
       "quando": { "faixa": ["jovem"] }
     },
     {
-      "id": "jovem_estimulo",
-      "secao": "Juventude",
-      "texto": "O que faria você querer ficar e trabalhar aqui? (marque até 3)",
-      "tipo": "multipla",
-      "maximo": 3,
-      "opcoes": [
-        "Renda melhor", "Terra própria", "Acesso a crédito para jovem", "Internet boa",
-        "Continuar estudando sem sair", "Transporte", "Assistência técnica",
-        "Lazer e cultura", "Ser ouvido nas decisões da comunidade"
-      ],
-      "quando": { "faixa": ["jovem"] }
-    },
-    {
       "id": "jovem_uma_mudanca",
       "secao": "Juventude",
       "texto": "Se você pudesse mudar uma coisa para ficar, o que seria?",
@@ -292,7 +331,7 @@
       "texto": "O município tem plano ou política para o desenvolvimento rural?",
       "tipo": "unica",
       "opcoes": ["Sim, em execução", "Existe no papel", "Está sendo elaborado", "Não existe", "Não sei"],
-      "quando": { "categoria": ["poder_publico"] }
+      "quando": { "categoria": ["poder_publico"], "cargo": ["prefeito", "agricultura", "desenvolvimento_meio_ambiente"] }
     },
     {
       "id": "gestao_programas",
@@ -303,7 +342,7 @@
         "PNAE", "PAA", "Programa de cisternas", "Garantia-Safra", "ATER pública",
         "Programa de estradas vicinais", "Nenhum", "Não sei"
       ],
-      "quando": { "categoria": ["poder_publico"] }
+      "quando": { "categoria": ["poder_publico"], "cargo": ["prefeito", "agricultura", "desenvolvimento_meio_ambiente"] }
     },
     {
       "id": "gestao_gargalo",
@@ -345,7 +384,7 @@
       "texto": "Existe conselho municipal de desenvolvimento rural em funcionamento?",
       "tipo": "unica",
       "opcoes": ["Sim, reúne com regularidade", "Existe mas está parado", "Nunca foi criado", "Não sei"],
-      "quando": { "categoria": ["poder_publico"] }
+      "quando": { "categoria": ["poder_publico"], "cargo": ["prefeito", "agricultura", "desenvolvimento_meio_ambiente"] }
     },
     {
       "id": "gestao_parcerias",
@@ -356,7 +395,7 @@
         "ATER estadual", "INCRA", "Universidade ou instituto federal", "Sebrae",
         "Cooperativas", "ONG ou entidade de apoio", "Banco público", "Nenhuma"
       ],
-      "quando": { "categoria": ["poder_publico"] }
+      "quando": { "categoria": ["poder_publico"], "cargo": ["prefeito", "agricultura", "desenvolvimento_meio_ambiente"] }
     },
     {
       "id": "gestao_estradas",
@@ -448,11 +487,67 @@
       ],
       "quando": { "categoria": ["poder_publico"], "cargo": ["financas"] }
     },
+    {
+      "id": "agricultura_cobertura",
+      "secao": "Compromisso da pasta",
+      "texto": "A secretaria consegue atender todas as comunidades rurais do município?",
+      "tipo": "unica",
+      "opcoes": ["Atende todas", "Atende a maioria", "Atende poucas", "Não consegue atender"],
+      "quando": { "categoria": ["poder_publico"], "cargo": ["agricultura"] }
+    },
+    {
+      "id": "saude_acesso",
+      "secao": "Compromisso da pasta",
+      "texto": "Como a população rural chega aos serviços de saúde?",
+      "tipo": "multipla",
+      "opcoes": ["Posto na própria comunidade", "Equipe ou agente visita a comunidade", "Precisa ir até a sede", "Precisa sair do município"],
+      "quando": { "categoria": ["poder_publico"], "cargo": ["saude"] }
+    },
+    {
+      "id": "educacao_campo",
+      "secao": "Compromisso da pasta",
+      "texto": "As escolas da zona rural continuam funcionando nas comunidades?",
+      "tipo": "unica",
+      "opcoes": ["Sim, em todas", "Algumas foram fechadas", "A maioria foi levada para a sede", "Não há escola rural"],
+      "quando": { "categoria": ["poder_publico"], "cargo": ["educacao"] }
+    },
+    {
+      "id": "assistencia_alcance",
+      "secao": "Compromisso da pasta",
+      "texto": "O CadÚnico e os programas sociais chegam às famílias da zona rural?",
+      "tipo": "unica",
+      "opcoes": ["Chegam a quase todas", "Chegam a parte delas", "Chegam a poucas", "Não sei avaliar"],
+      "quando": { "categoria": ["poder_publico"], "cargo": ["assistencia_social"] }
+    },
+    {
+      "id": "infraestrutura_maquinas",
+      "secao": "Compromisso da pasta",
+      "texto": "A secretaria tem máquinas e equipe para atender a zona rural?",
+      "tipo": "unica",
+      "opcoes": ["Sim, suficientes", "Tem, mas não dão conta", "Depende de aluguel ou convênio", "Não tem"],
+      "quando": { "categoria": ["poder_publico"], "cargo": ["infraestrutura"] }
+    },
+    {
+      "id": "esporte_espacos",
+      "secao": "Compromisso da pasta",
+      "texto": "Existem espaços de esporte e lazer nas comunidades rurais?",
+      "tipo": "unica",
+      "opcoes": ["Na maioria das comunidades", "Em algumas", "Só na sede", "Não existem"],
+      "quando": { "categoria": ["poder_publico"], "cargo": ["esporte"] }
+    },
+    {
+      "id": "turismo_rural",
+      "secao": "Compromisso da pasta",
+      "texto": "O município tem roteiro ou atrativo turístico ligado à zona rural?",
+      "tipo": "unica",
+      "opcoes": ["Sim, já recebe visitantes", "Tem potencial, ainda não organizado", "Não tem", "Não sei"],
+      "quando": { "categoria": ["poder_publico"], "cargo": ["turismo"] }
+    },
 
     {
       "id": "potencial_produtivo",
       "secao": "Visão do território",
-      "texto": "Potencial produtivo da atividade principal",
+      "texto": "Potencial produtivo do território",
       "tipo": "escala",
       "opcoes": ["Muito baixo", "Baixo", "Médio", "Alto", "Muito alto"]
     },
@@ -524,20 +619,6 @@
       "opcoes": ["Muito baixo", "Baixo", "Médio", "Alto", "Muito alto"]
     },
     {
-      "id": "aspecto_inovacao",
-      "secao": "Visão do território",
-      "texto": "Capacidade de inovação do território",
-      "tipo": "escala",
-      "opcoes": ["Muito baixo", "Baixo", "Médio", "Alto", "Muito alto"]
-    },
-    {
-      "id": "aspecto_cooperacao",
-      "secao": "Visão do território",
-      "texto": "Cooperação entre as organizações do território",
-      "tipo": "escala",
-      "opcoes": ["Muito baixo", "Baixo", "Médio", "Alto", "Muito alto"]
-    },
-    {
       "id": "desafios_territorio",
       "secao": "Visão do território",
       "texto": "Quais os principais desafios do território? (marque até 5)",
@@ -547,18 +628,6 @@
         "Crédito", "Comercialização", "Logística", "Infraestrutura", "Assistência técnica",
         "Regularização fundiária", "Capacitação", "Conectividade digital", "Governança",
         "Mudanças climáticas"
-      ]
-    },
-    {
-      "id": "apoios_necessarios",
-      "secao": "Visão do território",
-      "texto": "Quais apoios são mais necessários? (marque até 5)",
-      "tipo": "multipla",
-      "maximo": 5,
-      "opcoes": [
-        "Crédito", "Assistência técnica", "Capacitação", "Comercialização", "Infraestrutura",
-        "Tecnologias digitais", "Certificação", "Fortalecimento organizacional", "Logística",
-        "Acesso a mercados institucionais"
       ]
     },
 

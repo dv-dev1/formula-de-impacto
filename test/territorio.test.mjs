@@ -59,10 +59,11 @@ test("respostas abertas excluem identificação e localização, mostram perfil 
     melhoria_renda: { texto: "Melhorar a estrada", audioId: "transcrito" },
     consideracoes_finais: { audioId: "pendente", texto: "   " },
     oportunidades_3_anos: { texto: "Vender na feira" },
-    segmento_produtivo: "Outro", segmento_produtivo_outro: "Apicultura",
     agregacao_valor: ["Nenhuma"], agregacao_valor_outro: "Resposta antiga",
   });
-  const gestor = entrevista("b", "poder_publico", { gestao_gargalo: { texto: "Falta equipe" } }, {
+  const gestor = entrevista("b", "poder_publico", {
+    gestao_gargalo: { texto: "Falta equipe" }, segmento_produtivo: "Outro", segmento_produtivo_outro: "Apicultura",
+  }, {
     perfil: { categoria: "poder_publico", cargo: "prefeito" },
   });
   const comContato = { perguntas: [...banco.perguntas, ...["telefone", "contato"].map((id) => ({ id, tipo: "texto" }))] };
