@@ -16,7 +16,7 @@ if (SINCRONIZAR && new URL(BASE).origin === "https://formula-de-impacto.pages.de
 }
 
 const { cdp, js, fechar } = await conectar(PORTA);
-const { clicar, preencher, passarPelaTranca, limparAparelho, semearConta, acessarPelaTela } = comandos(js);
+const { abrirBateria, clicar, preencher, passarPelaTranca, limparAparelho, semearConta, acessarPelaTela } = comandos(js);
 
 const resultados = [];
 function checar(nome, ok, detalhe = "") {
@@ -159,6 +159,7 @@ const abrirEntrevista = async (perfil) => {
   // Cada cenário roda numa aba nova e a sessão destrancada mora no sessionStorage, que é
   // por aba: sem passar pela tranca aqui, a tela de perfil nem chega a existir.
   await passarPelaTranca();
+  await abrirBateria();
   for (const rotulo of perfil) {
     if (!(await clicar(rotulo))) throw new Error(`botão sumiu: ${rotulo}`);
     await espera(300);
@@ -895,6 +896,33 @@ await cenario("25-login", async () => {
   checar("25-login: senha errada não destrava B depois do login", await js(`return Boolean(document.querySelector("#senha"));`));
   await passarPelaTranca(senha);
   checar("25-login: a senha da conta destrava B", (await textoDaTela()).includes("Quem você vai entrevistar?"));
+});
+
+await cenario("26-bateria", async () => {
+  await irPara("/");
+  await limparAparelho();
+  await semearConta();
+  await irPara("/");
+  await passarPelaTranca();
+  const travado = await js(`return [...document.querySelectorAll("button")].find((b) => /bateria para começar/.test(b.textContent))?.disabled === true;`);
+  checar("26-bateria: sem bateria, o botão de começar fica desligado e diz por quê", travado);
+  await abrirBateria("Dona Inês");
+  for (const rotulo of ["Liderança comunitária", "Mulher"]) await clicar(rotulo);
+  await espera(300);
+  await clicar("Começar entrevista");
+  await espera(2400);
+  const municipio = await js(`return document.querySelector('input[aria-label="Município"]')?.value ?? null;`);
+  checar("26-bateria: entrevista nasce com o município da bateria", municipio === "Dona Inês", String(municipio));
+  await irPara("/");
+  const pasta = await js(`return [...document.querySelectorAll("details.pasta > summary")].map((s) => s.textContent.trim());`);
+  checar("26-bateria: Início mostra a pasta do município", pasta.includes("Dona Inês (1)"), JSON.stringify(pasta));
+  await clicar("Encerrar bateria");
+  await espera(200);
+  await clicar("Encerrar mesmo?");
+  await espera(400);
+  const depois = await textoDaTela();
+  checar("26-bateria: encerrar volta a pedir o município", depois.includes("Em qual município é esta bateria?"));
+  checar("26-bateria: encerrar não apaga a pasta", depois.includes("Dona Inês (1)"));
 });
 
 await cenario("19-csp", async () => {

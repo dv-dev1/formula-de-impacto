@@ -78,6 +78,16 @@ export function comandos(js) {
       return true;
     `);
 
+  // Sem bateria aberta o Início não deixa começar entrevista; quem já tem bateria segue nela.
+  const abrirBateria = async (municipio = "Patos") => {
+    if (!(await js(`return [...document.querySelectorAll("button")].some((b) => b.textContent.trim() === "Abrir bateria");`))) return false;
+    await preencher("Município", municipio);
+    await espera(200);
+    await clicar("Abrir bateria");
+    await espera(300);
+    return true;
+  };
+
   const SENHA_TESTE = "senha-teste";
 
   // Sem servidor não dá para criar conta pela tela; a conta nasce direto no aparelho, no mesmo
@@ -143,5 +153,5 @@ export function comandos(js) {
     await js(`localStorage.clear(); sessionStorage.clear(); return true;`);
   };
 
-  return { clicar, digitarEm, preencher, passarPelaTranca, limparAparelho, semearConta, acessarPelaTela };
+  return { abrirBateria, clicar, digitarEm, preencher, passarPelaTranca, limparAparelho, semearConta, acessarPelaTela };
 }

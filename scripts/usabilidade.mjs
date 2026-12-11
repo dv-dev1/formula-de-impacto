@@ -150,7 +150,7 @@ const AUDITORIA = `
   return achados;
 `;
 
-const { clicar, preencher, passarPelaTranca, limparAparelho, semearConta } = comandos(js);
+const { abrirBateria, clicar, preencher, passarPelaTranca, limparAparelho, semearConta } = comandos(js);
 
 async function foto(nome) {
   const { data } = await cdp("Page.captureScreenshot", { format: "png", captureBeyondViewport: true });
@@ -201,6 +201,7 @@ for (const device of DEVICES) {
   registrar(device, "inicio", await js(AUDITORIA));
   await foto(`${device.nome}-1-inicio`);
 
+  await abrirBateria();
   for (const rotulo of ["Agricultor(a) familiar", "Jovem (até 29 anos)", "Mulher"]) {
     if (!(await clicar(rotulo))) problemas.push({ device: device.nome, tela: "inicio", tipo: "botao-sumido", texto: rotulo });
     await espera(320);

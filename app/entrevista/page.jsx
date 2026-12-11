@@ -71,7 +71,7 @@ export default function Formulario() {
     listarEntrevistas().then((lista) => {
       if (!vivo) return;
       const valores = {};
-      for (const campo of ["comunidade", "assentamento_nome"]) {
+      for (const campo of ["municipio", "comunidade", "assentamento_nome"]) {
         const vistos = new Set();
         valores[campo] = [];
         for (const outra of [...lista].reverse()) {

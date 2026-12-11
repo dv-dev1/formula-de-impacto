@@ -92,7 +92,7 @@ export default function Ficha() {
           <h2 style={{ margin: "0 0 6px", fontSize: 24 }}>{entrevista.respostas.nome || "Sem nome"}</h2>
           <p style={{ margin: 0 }}>{descreverPerfil(entrevista.perfil)}</p>
           <p className="discreto" style={{ margin: "6px 0 0" }}>
-            {entrevista.respostas.comunidade ? `${entrevista.respostas.comunidade} · ` : ""}
+            {[entrevista.respostas.municipio, entrevista.respostas.comunidade].filter(Boolean).map((lugar) => `${lugar} · `).join("")}
             {new Date(entrevista.iniciadaEm).toLocaleString("pt-BR")}
             {duracao !== null && ` · duração ${duracao} min`}
             {gravados.length > 0 && ` · ${gravados.length} áudio(s)`}

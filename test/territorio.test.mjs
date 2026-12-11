@@ -4,7 +4,7 @@ import test from "node:test";
 
 import { consolidar } from "../lib/exportar.mjs";
 import { CATEGORIAS } from "../lib/rotulos.mjs";
-import { chaveComunidade, cobertura, csvConsolidado, filtrar, mapaDeVisao, respostasAbertas } from "../lib/territorio.mjs";
+import { chaveComunidade, cobertura, csvConsolidado, filtrar, mapaDeVisao, porMunicipio, respostasAbertas } from "../lib/territorio.mjs";
 
 process.env.TZ = "America/Sao_Paulo";
 
@@ -161,4 +161,24 @@ test("múltipla ordena por total com empate no banco; única e escala mantêm a 
   assert.deepEqual(linhas[0].contagem.map((c) => c.total), [2, 1, 1, 0]);
   assert.deepEqual(linhas[1].contagem.map((c) => c.opcao), ["A", "B", "C", "D"]);
   assert.deepEqual(linhas[2].contagem.map((c) => c.opcao), ["A", "B", "C", "D"]);
+});
+
+const noDia = (id, municipio, dia) => entrevista(id, "agricultor", municipio === undefined ? {} : { municipio }, { iniciadaEm: `2026-12-${dia}T12:00:00.000Z` });
+
+test("pastas por município juntam caixa e espaço, a mais recente primeiro e sem município por último", () => {
+  const pastas = porMunicipio([
+    noDia("a", "Patos", 10), noDia("b", "Dona Inês", 11), noDia("c", " patos ", 12), noDia("d", undefined, 13), noDia("e", "  ", 9),
+  ]);
+  assert.deepEqual(pastas.map((p) => [p.chave, p.rotulo, p.entrevistas.map((e) => e.id)]), [
+    ["patos", "patos", ["a", "c"]],
+    ["dona ines", "Dona Inês", ["b"]],
+    ["", "Sem município", ["d", "e"]],
+  ]);
+});
+
+test("filtro por município usa a chave; vazio pega as sem município e null inclui todas", () => {
+  const lista = [noDia("a", "Patos", 10), noDia("b", "Dona Inês", 11), noDia("c", undefined, 12)];
+  assert.deepEqual(filtrar(lista, { municipio: "patos" }).map((e) => e.id), ["a"]);
+  assert.deepEqual(filtrar(lista, { municipio: "" }).map((e) => e.id), ["c"]);
+  assert.deepEqual(filtrar(lista, { municipio: null }).map((e) => e.id), ["a", "b", "c"]);
 });

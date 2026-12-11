@@ -7,6 +7,7 @@ import React from "react";
 
 import { CARGOS, CATEGORIAS, FAIXAS, GENEROS } from "../lib/rotulos.mjs";
 import { daConta, erroDeLogin, normalizarUsuario, pendentesDeEnvio, versaoDe } from "../lib/sincronizar.mjs";
+import { chaveComunidade, porMunicipio } from "../lib/territorio.mjs";
 
 const CHAVE = "acesso-formula-impacto";
 const ANA = { id: "ana", nome: "Ana", usuario: "ana", segredo: "ab".repeat(32), registrada: true, sal: "sal-antigo", resumo: "bf730debdec8b8afae7baa74e4068fe488f1df6b3a005d154c48eb0b3dcde05e" };
@@ -34,7 +35,7 @@ function tela(arquivo, nome, { conta = null, fetch, seguro = true, entrevistas =
     useState: (inicial) => { const atual = indice++; if (!(atual in estados)) estados[atual] = inicial; return [estados[atual], (valor) => { estados[atual] = typeof valor === "function" ? valor(estados[atual]) : valor; }]; },
     useEffect: (efeito) => { if (!montada) efeitos.push(efeito); },
     useRouter: () => ({ prefetch() {} }), pendentes: () => [], entrevistasDesde: () => [],
-    CARGOS, CATEGORIAS, FAIXAS, GENEROS, ULTIMA_EXPORTACAO: "ultima-exportacao",
+    CARGOS, CATEGORIAS, FAIXAS, GENEROS, ULTIMA_EXPORTACAO: "ultima-exportacao", chaveComunidade, porMunicipio,
     Topo: "header", Icone: "svg", Link: "a",
   };
   const envio = runInNewContext(`(() => { ${codigo("lib/enviar.mjs")}\nreturn { ABERTA, acessar, embaralhar, garantirIdentidade, sair, vincular }; })();`, contexto);
@@ -145,6 +146,20 @@ test("Início oferece criar usuário e senha somente para conta antiga", async (
     assert.equal(Boolean(aviso), Boolean(conta && !conta.usuario), "Aviso deve aparecer para conta antiga");
     if (aviso) assert.ok(app.buscar((e) => e.type === "a" && e.props.href === "/aparelho/" && texto(e) === "Criar usuário e senha"));
   }
+});
+
+test("Início pede o município da bateria antes de começar, e encerrar só volta a pedir", async () => {
+  const app = tela("app/page.jsx", "Inicio", { conta: ANA });
+  await Promise.resolve(); app.render();
+  assert.equal(app.botao("Abra a bateria para começar").props.disabled, true);
+  app.buscar((e) => e.props?.["aria-label"] === "Município").props.onChange({ target: { value: " Dona Inês " } }); app.render();
+  app.botao("Abrir bateria").props.onClick(); app.render();
+  assert.equal(app.armazem.get("bateria-municipio"), "Dona Inês");
+  assert.match(texto(app.arvore), /Bateria em Dona Inês · 0 entrevista\(s\)/);
+  app.botao("Encerrar bateria").props.onClick(); app.render();
+  app.botao("Encerrar mesmo?").props.onClick(); app.render();
+  assert.equal(app.armazem.has("bateria-municipio"), false);
+  assert.ok(app.botao("Abrir bateria"));
 });
 
 test("Conta vincula usuário e senha mantendo ID e segredo da conta antiga", async () => {

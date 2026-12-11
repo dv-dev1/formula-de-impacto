@@ -11,7 +11,7 @@ import { baixar, consolidar, juntarEntrevistas, lerExportacao } from "@/lib/expo
 import { registrarErro } from "@/lib/registro.mjs";
 import { CATEGORIAS, FAIXAS, GENEROS, descreverPerfil, rotuloCategoria } from "@/lib/rotulos.mjs";
 import { daConta } from "@/lib/sincronizar.mjs";
-import { cobertura, csvConsolidado, filtrar, mapaDeVisao, respostasAbertas } from "@/lib/territorio.mjs";
+import { cobertura, csvConsolidado, filtrar, mapaDeVisao, porMunicipio, respostasAbertas } from "@/lib/territorio.mjs";
 
 const EIXOS = [
   { eixo: "categoria", itens: CATEGORIAS },
@@ -25,7 +25,7 @@ export default function Consolidado() {
   const [locais, setLocais] = useState([]);
   const [doBanco, setDoBanco] = useState([]);
   const [importadas, setImportadas] = useState([]);
-  const [filtro, setFiltro] = useState({ categoria: "", faixa: "", genero: "", comunidade: null, entrevistador: "", desde: "", ate: "" });
+  const [filtro, setFiltro] = useState({ categoria: "", faixa: "", genero: "", municipio: null, comunidade: null, entrevistador: "", desde: "", ate: "" });
   const [falha, setFalha] = useState("");
   const [ocupado, setOcupado] = useState(true);
   const [hoje, setHoje] = useState("");
@@ -51,6 +51,7 @@ export default function Consolidado() {
 
   const entrevistas = useMemo(() => juntarEntrevistas([...locais, ...doBanco], importadas), [locais, doBanco, importadas]);
   const comunidades = useMemo(() => cobertura(entrevistas).comunidades, [entrevistas]);
+  const municipios = useMemo(() => porMunicipio(entrevistas), [entrevistas]);
   const entrevistadores = useMemo(() => [...new Set(entrevistas.map((e) => e.entrevistador).filter(Boolean))], [entrevistas]);
   const recorte = useMemo(() => filtrar(entrevistas, filtro), [entrevistas, filtro]);
   const idsLocais = new Set(locais.map((e) => e.id));
@@ -61,6 +62,7 @@ export default function Consolidado() {
   const matriz = useMemo(() => cobertura(recorte), [recorte]);
   const descricaoRecorte = [
     ...EIXOS.map(({ eixo, itens }) => itens.find((item) => item.valor === filtro[eixo])?.rotulo),
+    filtro.municipio !== null && `Município: ${municipios.find((m) => m.chave === filtro.municipio)?.rotulo ?? "Sem município"}`,
     filtro.comunidade !== null && `Comunidade: ${comunidades.find((c) => c.chave === filtro.comunidade)?.rotulo ?? "Sem comunidade"}`,
     filtro.entrevistador && `Entrevistador: ${filtro.entrevistador}`,
     filtro.desde && `De ${filtro.desde.split("-").reverse().join("/")}`,
@@ -91,7 +93,7 @@ export default function Consolidado() {
     try {
       await esquecerImportadas();
       setImportadas([]);
-      setFiltro((f) => ({ ...f, comunidade: null, entrevistador: "" }));
+      setFiltro((f) => ({ ...f, municipio: null, comunidade: null, entrevistador: "" }));
     } catch (erro) {
       registrarErro("consolidado: esquecer importadas", erro);
       setFalha("Não consegui esquecer as importadas. Tente novamente.");
@@ -136,6 +138,14 @@ export default function Consolidado() {
               </div>
             ))}
             <div className="filtros-territorio nao-imprime">
+              <label>
+                Município
+                <select value={filtro.municipio === null ? "*" : filtro.municipio}
+                  onChange={(e) => setFiltro((f) => ({ ...f, municipio: e.target.value === "*" ? null : e.target.value }))}>
+                  <option value="*">Todos os municípios</option>
+                  {municipios.map(({ chave, rotulo }) => <option key={chave} value={chave}>{rotulo}</option>)}
+                </select>
+              </label>
               <label>
                 Comunidade
                 <select value={filtro.comunidade === null ? "*" : filtro.comunidade}
